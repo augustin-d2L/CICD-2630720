@@ -52,3 +52,32 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/api-produits:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/api-produits:build-${{ github.run_number }}
+
+  deploy:
+    name: Déploiement sur Ubuntu
+    needs: docker                 
+    runs-on: self-hosted         
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/api-produits:build-${{ github.run_number }}
+      CONTAINER: api-produits
+    steps:
+      - name: Récupérer la nouvelle image depuis Docker Hub
+        run: docker pull $IMAGE
+
+      - name: Remplacer l'ancien conteneur
+        run: |
+          docker rm -f $CONTAINER || true
+          docker run -d \
+            --name $CONTAINER \
+            --restart unless-stopped \
+            -p 8080:8080 \
+            $IMAGE
+
+      - name: Vérifier le déploiement
+        run: |
+          sleep 5
+          docker ps --filter name=$CONTAINER
+          test "$(docker inspect -f '{{.State.Running}}' $CONTAINER)" = "true"
+
+      - name: Nettoyer les anciennes images inutilisées
+        run: docker image prune -f
