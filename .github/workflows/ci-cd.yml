@@ -20,10 +20,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restaurer les dépendances
-        run: dotnet restore
+        run: dotnet restore API_Produits_CI_CD.sln
 
       - name: Compiler
-        run: dotnet build --no-restore --configuration Release
+        run: dotnet build API_Produits_CI_CD.sln --no-restore --configuration Release
 
       - name: Exécuter les tests unitaires
-        run: dotnet test --no-build --configuration Release --verbosity normal
+        run: dotnet test API_Produits_CI_CD.sln --no-build --configuration Release --verbosity normal
