@@ -1,0 +1,34 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Numéro du build à redéployer (ex. 7)"
+        required: true
+
+jobs:
+  rollback:
+    name: Retour à une version précédente
+    runs-on: self-hosted
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/api-produits:build-${{ inputs.version }}
+      CONTAINER: api-produits
+    steps:
+      - name: Récupérer l'image demandée depuis Docker Hub
+        run: docker pull $IMAGE
+
+      - name: Remplacer le conteneur
+        run: |
+          docker rm -f $CONTAINER || true
+          docker run -d \
+            --name $CONTAINER \
+            --restart unless-stopped \
+            -p 8080:8080 \
+            $IMAGE
+
+      - name: Vérifier
+        run: |
+          sleep 5
+          docker ps --filter name=$CONTAINER
+          test "$(docker inspect -f '{{.State.Running}}' $CONTAINER)" = "true"
